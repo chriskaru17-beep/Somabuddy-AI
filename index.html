@@ -47,6 +47,16 @@ button:active{opacity:.85}
 .small{font-size:12px;opacity:.7;line-height:1.5}
 .footer{text-align:center;padding:20px;font-size:13px;line-height:1.7;border-top:1px solid #2a2a45;margin:12px;background:#16162a;border-radius:18px}
 .footer b{color:#f59e0b;font-size:14px}
+.support-intro{font-size:15px;line-height:1.65;opacity:.85}
+.support-number{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#0a0a18;border:1px solid #333;border-radius:12px;padding:14px;margin:16px 0}
+.support-number strong{font-size:20px;letter-spacing:1px}
+.support-number button,.amount-choice{width:auto;margin:0;padding:9px 13px;font-size:13px}
+.support-amounts{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.amount-choice{background:#262640;border:1px solid #444}
+.amount-choice.selected{background:#7c3aed;border-color:#7c3aed}
+.support-steps{line-height:1.9;padding-left:22px}
+.support-warning{padding:12px;border:1px solid #7c5c22;background:#332713;border-radius:12px;line-height:1.6}
+.support-status{min-height:24px;color:#a7e0b0;line-height:1.5}
 code{background:#000;padding:2px 6px;border-radius:6px}
 </style>
 </head>
@@ -66,6 +76,7 @@ code{background:#000;padding:2px 6px;border-radius:6px}
 <div class="tab" onclick="show('flash',this)">🃏 Flashcards</div>
 <div class="tab" onclick="show('mark',this)">✍️ AI Marker</div>
 <div class="tab" onclick="show('plan',this)">📅 AI Plan</div>
+<div class="tab" onclick="show('support',this)">💚 Support SomaBuddy</div>
 <div class="tab" onclick="show('about',this)">ℹ️ About</div>
 </div>
 
@@ -119,6 +130,29 @@ code{background:#000;padding:2px 6px;border-radius:6px}
 <input id="weak" placeholder="Weakest subject? e.g. Chemistry">
 <button onclick="makePlanAI()">Create My Plan With LIVE AI 🚀</button>
 <div id="planOut"></div>
+</div>
+
+<div id="support" class="card" style="display:none">
+<h3>💚 Support SomaBuddy</h3>
+<p class="support-intro">If SomaBuddy helps with your KCSE revision, you can support its development with a voluntary M-Pesa contribution. Any amount is appreciated; there is no requirement to pay to use the study tools.</p>
+<label for="supportAmount">Choose an amount (KES)</label>
+<div class="support-amounts" aria-label="Suggested contribution amounts">
+<button type="button" class="amount-choice selected" data-amount="50">KES 50</button>
+<button type="button" class="amount-choice" data-amount="100">KES 100</button>
+<button type="button" class="amount-choice" data-amount="250">KES 250</button>
+<button type="button" class="amount-choice" data-amount="500">KES 500</button>
+</div>
+<input id="supportAmount" type="number" min="1" max="150000" step="1" value="50" inputmode="numeric" aria-label="Contribution amount in Kenyan shillings">
+<div class="support-number"><div><span class="small">M-Pesa Send Money number</span><br><strong id="supportPhone">0741958984</strong></div><button type="button" onclick="copySupportNumber()">Copy number</button></div>
+<h4>Send manually with M-Pesa</h4>
+<ol class="support-steps">
+  <li>Open your M-Pesa menu and choose <b>Send Money</b>.</li>
+  <li>Enter <b>0741958984</b> as the recipient and the amount you chose above (KES <b id="chosenAmount">50</b>).</li>
+  <li>Carefully check the recipient and amount on your phone before confirming with your M-Pesa PIN.</li>
+</ol>
+<p class="support-warning"><b>Important:</b> This is a manual payment to a personal M-Pesa line. SomaBuddy cannot initiate, detect, verify, refund, or issue a receipt for payments. This public site has no M-Pesa business account or payment server. Never share your PIN or one-time password.</p>
+<button type="button" onclick="acknowledgeSupport()">I’ve sent support</button>
+<p class="support-status" id="supportStatus" role="status" aria-live="polite"></p>
 </div>
 
 <div id="about" class="card" style="display:none">
@@ -189,6 +223,38 @@ async function genFlashAI(){ document.getElementById('flashAI').innerHTML='<p cl
 async function markAnsAI(){ let a=document.getElementById('ans').value; let subj=document.getElementById('markSubject').value; if(a.length<10){document.getElementById('markOut').innerHTML='Write at least 2 sentences first!'; return;} document.getElementById('markOut').innerHTML='<p class="think">🤔 Live AI Examiner is marking...</p>'; try{ let r=await callLiveAI(`You are a strict KCSE examiner for ${subj}. Mark this student answer out of 10. Give: Score /10, 2 strengths, 2 things to improve, and a model answer in 2 sentences. Student answer: ${a}`); document.getElementById('markOut').innerHTML=`<div class="msg ai"><b>AI Examiner (Live AI 🌐):</b>\n${r}</div>`; addXP(25);}catch(e){ let s=a.length>120?8:a.length>60?6:4; document.getElementById('markOut').innerHTML=`<div class="msg ai"><b>AI Examiner (Offline): ${s}/10</b><br>✅ Attempted definition<br>⚠️ Add 1 example + 1 keyword<br>💡 Definition → Explain → Example</div>`; addXP(25);} }
 async function makePlanAI(){ let g=document.getElementById('grade').value, t=document.getElementById('target').value, h=document.getElementById('hours').value||3, w=document.getElementById('weak').value; document.getElementById('planOut').innerHTML='<p class="think">🤔 Live AI is building your plan...</p>'; try{ let r=await callLiveAI(`Create a 7-day KCSE study plan for a Kenyan student. Current grade ${g}, target ${t}, ${h} hours per day, weakest subject ${w}. Give daily tasks, quiz + flashcards, and motivation.`); document.getElementById('planOut').innerHTML=`<div class="msg ai"><b>Your AI Plan (Live AI 🌐):</b>\n${r}</div>`; addXP(15);}catch(e){ document.getElementById('planOut').innerHTML=`<div class="msg ai"><b>Plan: ${g} → ${t}</b><br>📚 ${h} hrs/day: 1hr weakest + 1hr questions + 1hr revision<br>🎯 Daily: 10 flashcards + 1 quiz</div>`; } }
 function copyLink(){ alert("GitHub Steps:\n1. Go to github.com → New Repo → somabuddy-ai → Public\n2. Upload index.html\n3. Settings → Pages → Deploy from main → Save\n4. Your link: https://YOURUSERNAME.github.io/somabuddy-ai/"); }
+function setSupportAmount(amount){
+  document.getElementById('supportAmount').value=amount;
+  document.getElementById('chosenAmount').innerText=amount;
+  document.querySelectorAll('.amount-choice').forEach(button=>button.classList.toggle('selected',Number(button.dataset.amount)===amount));
+  document.getElementById('supportStatus').innerText='';
+}
+document.querySelectorAll('.amount-choice').forEach(button=>button.addEventListener('click',()=>setSupportAmount(Number(button.dataset.amount))));
+document.getElementById('supportAmount').addEventListener('input',event=>{
+  const amount=Number(event.target.value);
+  document.getElementById('chosenAmount').innerText=Number.isInteger(amount)&&amount>0?amount.toLocaleString('en-KE'):'—';
+  document.querySelectorAll('.amount-choice').forEach(button=>button.classList.toggle('selected',Number(button.dataset.amount)===amount));
+  document.getElementById('supportStatus').innerText='';
+});
+async function copySupportNumber(){
+  try{
+    await navigator.clipboard.writeText(document.getElementById('supportPhone').innerText);
+    document.getElementById('supportStatus').innerText='Number copied. Check the recipient name on your phone before sending.';
+  }catch(e){
+    document.getElementById('supportStatus').innerText='Copy is unavailable here. Please enter 0741958984 manually in M-Pesa.';
+  }
+}
+function acknowledgeSupport(){
+  const input=document.getElementById('supportAmount');
+  const amount=Number(input.value);
+  if(!Number.isInteger(amount)||amount<1||amount>150000){
+    input.setCustomValidity('Enter a whole amount between KES 1 and KES 150,000.');
+    input.reportValidity();
+    return;
+  }
+  input.setCustomValidity('');
+  document.getElementById('supportStatus').innerText='Thanks for supporting SomaBuddy. This site cannot confirm whether a payment was made; please use your M-Pesa message as your record.';
+}
 fetch(API_BASE + encodeURIComponent("Hi")).then(()=>{document.getElementById('status').innerText="🌐 LIVE AI: CONNECTED"}).catch(()=>{document.getElementById('status').innerText="⚠️ LIVE AI: OFFLINE MODE (No Internet)";});
 </script>
 </body>
