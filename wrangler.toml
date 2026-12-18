@@ -1,0 +1,11 @@
+name = "somabuddy-gemini-api"
+main = "worker/index.mjs"
+compatibility_date = "2026-12-18"
+
+[vars]
+ALLOWED_ORIGIN = "https://chriskaru17-beep.github.io"
+
+[[ratelimits]]
+name = "AI_RATE_LIMIT"
+namespace_id = "1001"
+simple = { limit = 10, period = 60 }
