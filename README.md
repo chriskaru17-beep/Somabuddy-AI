@@ -14,7 +14,7 @@ The GitHub Pages site calls Google Gemini through a Cloudflare Worker. The Gemin
 2. Install Wrangler and authenticate with the Cloudflare account that will host the Worker: `npm install --global wrangler` then `wrangler login`.
 3. From the repository root, set the API key as a Worker secret: `wrangler secret put GEMINI_API_KEY`.
 4. Deploy the proxy: `wrangler deploy`.
-5. Cloudflare will show the deployed Worker URL, such as `https://somabuddy-gemini-api.<account-subdomain>.workers.dev`. In `index.html`, replace `YOUR_CLOUDFLARE_SUBDOMAIN` in `API_BASE` with that account subdomain and push the update to `main`. GitHub Pages will publish the site.
+5. Cloudflare will show the deployed Worker URL. In `index.html`, set `API_BASE` to that Worker’s `/api/generate` endpoint and push the update to `main`. GitHub Pages will publish the site.
 
 The Worker permits requests only from this site's GitHub Pages origin, caps prompts at 12,000 characters, and applies a coarse per-IP limit of 10 requests per minute. Configure a Gemini API quota/budget in Google Cloud as an additional safeguard. Cloudflare's rate limit is not a billing guarantee; monitor usage and rotate the Gemini key if it is exposed.
 

@@ -181,7 +181,7 @@ The browser sends study prompts to the SomaBuddy Cloudflare Worker. The Worker c
 </div>
 
 <script>
-const API_BASE = "https://somabuddy-gemini-api.YOUR_CLOUDFLARE_SUBDOMAIN.workers.dev/api/generate";
+const API_BASE = "https://somabuddy-ai-gemini-key.wanjikuemmah572.workers.dev/api/generate";
 const API_CONFIGURED = !API_BASE.includes("YOUR_CLOUDFLARE_SUBDOMAIN");
 async function callLiveAI(prompt){
   if(!API_CONFIGURED) throw new Error("Gemini API is not configured");
