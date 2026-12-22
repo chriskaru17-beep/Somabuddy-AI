@@ -86,7 +86,7 @@ test("valid prompt is proxied to Gemini and returns generated text", async () =>
   assert.deepEqual(await response.json(), {text: "Hello from Gemini"});
   assert.equal(outboundRequests.length, 2);
   assert.match(outboundRequests[0].url, /\/v1beta\/models\?key=test-key/);
-  assert.match(outboundRequests[1].url, /models\/gemini-3-flash-preview:generateContent/);
+  assert.match(outboundRequests[1].url, /models\/gemini-2\.5-flash:generateContent/);
   assert.match(outboundRequests[1].url, /key=test-key/);
   assert.deepEqual(JSON.parse(outboundRequests[1].options.body).contents, [
     {parts: [{text: "Explain photosynthesis"}]}

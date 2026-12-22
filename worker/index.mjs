@@ -28,6 +28,10 @@ async function findFlashModel(apiKey) {
     model.supportedGenerationMethods?.includes("generateContent")
   );
   flashModels.sort((left, right) => {
+    const leftPreview = /preview|experimental/i.test(left.name);
+    const rightPreview = /preview|experimental/i.test(right.name);
+    if (leftPreview !== rightPreview) return leftPreview ? 1 : -1;
+
     const version = name => (name.match(/gemini-([\d.]+)-flash/i)?.[1] || "")
       .split(".")
       .map(Number);
@@ -123,7 +127,7 @@ export default {
             contents: [{parts: [{text: payload.prompt}]}],
             generationConfig: {maxOutputTokens: 1024, temperature: 0.6}
           }),
-          signal: AbortSignal.timeout(20000)
+          signal: AbortSignal.timeout(30000)
         }
       );
     } catch {
