@@ -49,6 +49,31 @@ async function findFlashModel(apiKey) {
   return flashModels[0].name.replace(/^models\//, "");
 }
 
+async function generateWithRetry(url, options) {
+  let response;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const attemptOptions = {
+        ...options,
+        signal: AbortSignal.timeout(30000)
+      };
+      response = await fetch(url, attemptOptions);
+    } catch {
+      if (attempt === 2) throw new Error("Gemini could not be reached");
+      await new Promise(resolve => setTimeout(resolve, 500 * (attempt + 1)));
+      continue;
+    }
+
+    if (response?.ok || ![429, 500, 502, 503, 504].includes(response?.status)) {
+      return response;
+    }
+    if (attempt < 2) {
+      await new Promise(resolve => setTimeout(resolve, 500 * (attempt + 1)));
+    }
+  }
+  return response;
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin");
@@ -118,7 +143,7 @@ export default {
 
     let geminiResponse;
     try {
-      geminiResponse = await fetch(
+      geminiResponse = await generateWithRetry(
         `https://generativelanguage.googleapis.com/v1beta/${model.startsWith("models/") ? model : `models/${model}`}:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`,
         {
           method: "POST",
@@ -126,8 +151,7 @@ export default {
           body: JSON.stringify({
             contents: [{parts: [{text: payload.prompt}]}],
             generationConfig: {maxOutputTokens: 1024, temperature: 0.6}
-          }),
-          signal: AbortSignal.timeout(30000)
+          })
         }
       );
     } catch {
@@ -142,6 +166,8 @@ export default {
         error += ` The available model ${model} was not found; retry or check API access.`;
       } else if (geminiResponse.status === 429) {
         error += " Check the Gemini API quota and billing limits.";
+      } else if (geminiResponse.status === 503) {
+        error += " Gemini is temporarily overloaded. Retrying shortly should help.";
       }
       return jsonResponse({error}, 502, headers);
     }

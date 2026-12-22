@@ -125,6 +125,29 @@ test("reports when the API key has no available Gemini Flash model", async () =>
   });
 });
 
+test("retries transient Gemini 503 responses", async () => {
+  let generateAttempts = 0;
+  globalThis.fetch = async url => {
+    if (String(url).includes("/v1beta/models?")) {
+      return Response.json({models: [
+        {name: "models/gemini-2.5-flash", supportedGenerationMethods: ["generateContent"]}
+      ]});
+    }
+    generateAttempts++;
+    if (generateAttempts < 3) return new Response(null, {status: 503});
+    return Response.json({candidates: [{content: {parts: [{text: "Retry succeeded"}]}}]});
+  };
+
+  const response = await worker.fetch(makeRequest("/api/generate", {
+    method: "POST",
+    body: {prompt: "Explain osmosis"}
+  }), env);
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {text: "Retry succeeded"});
+  assert.equal(generateAttempts, 3);
+});
+
 test("rejects oversized prompts before calling Gemini", async () => {
   globalThis.fetch = () => {
     throw new Error("Gemini must not be called");
