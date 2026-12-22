@@ -15,7 +15,7 @@ function jsonResponse(data, status, headers) {
   return new Response(JSON.stringify(data), {status, headers});
 }
 
-async function findFlashModel(apiKey) {
+async function findFlashModels(apiKey) {
   const response = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`,
     {signal: AbortSignal.timeout(10000)}
@@ -24,13 +24,17 @@ async function findFlashModel(apiKey) {
 
   const {models = []} = await response.json();
   const flashModels = models.filter(model =>
-    /gemini-\d+(?:\.\d+)*-flash(?:-|$)/i.test(model.name || "") &&
+    /gemini-[^/]*flash/i.test(model.name || "") &&
     model.supportedGenerationMethods?.includes("generateContent")
   );
   flashModels.sort((left, right) => {
     const leftPreview = /preview|experimental/i.test(left.name);
     const rightPreview = /preview|experimental/i.test(right.name);
     if (leftPreview !== rightPreview) return leftPreview ? 1 : -1;
+
+    const leftLite = /flash-lite/i.test(left.name);
+    const rightLite = /flash-lite/i.test(right.name);
+    if (leftLite !== rightLite) return leftLite ? -1 : 1;
 
     const version = name => (name.match(/gemini-([\d.]+)-flash/i)?.[1] || "")
       .split(".")
@@ -46,7 +50,7 @@ async function findFlashModel(apiKey) {
   });
 
   if (!flashModels.length) throw new Error("No Gemini Flash model supports generateContent for this API key");
-  return flashModels[0].name.replace(/^models\//, "");
+  return flashModels.map(model => model.name.replace(/^models\//, ""));
 }
 
 async function generateWithRetry(url, options) {
@@ -89,8 +93,8 @@ export default {
         return jsonResponse({ok: false, error: "GEMINI_API_KEY is not configured"}, 503, headers);
       }
       try {
-        const model = await findFlashModel(env.GEMINI_API_KEY);
-        return jsonResponse({ok: true, model}, 200, headers);
+        const models = await findFlashModels(env.GEMINI_API_KEY);
+        return jsonResponse({ok: true, model: models[0]}, 200, headers);
       } catch (error) {
         return jsonResponse({ok: false, error: error.message}, 503, headers);
       }
@@ -134,30 +138,39 @@ export default {
       return jsonResponse({error: "Too many requests. Please try again shortly."}, 429, headers);
     }
 
-    let model;
+    let models;
     try {
-      model = await findFlashModel(env.GEMINI_API_KEY);
+      models = await findFlashModels(env.GEMINI_API_KEY);
     } catch (error) {
       return jsonResponse({error: error.message}, 502, headers);
     }
 
     let geminiResponse;
-    try {
-      geminiResponse = await generateWithRetry(
-        `https://generativelanguage.googleapis.com/v1beta/${model.startsWith("models/") ? model : `models/${model}`}:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`,
-        {
-          method: "POST",
-          headers: {"Content-Type": "application/json"},
-          body: JSON.stringify({
-            contents: [{parts: [{text: payload.prompt}]}],
-            generationConfig: {maxOutputTokens: 1024, temperature: 0.6}
-          })
-        }
-      );
-    } catch {
-      return jsonResponse({error: "Gemini could not be reached"}, 502, headers);
+    let model;
+    for (const candidate of models.slice(0, 3)) {
+      model = candidate;
+      try {
+        geminiResponse = await generateWithRetry(
+          `https://generativelanguage.googleapis.com/v1beta/${candidate.startsWith("models/") ? candidate : `models/${candidate}`}:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`,
+          {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({
+              contents: [{parts: [{text: payload.prompt}]}],
+              generationConfig: {maxOutputTokens: 1024, temperature: 0.6}
+            })
+          }
+        );
+      } catch {
+        continue;
+      }
+      if (geminiResponse?.ok) break;
+      if (![429, 500, 502, 503, 504].includes(geminiResponse?.status)) break;
     }
 
+    if (!geminiResponse?.ok && !geminiResponse) {
+      return jsonResponse({error: "Gemini could not be reached"}, 502, headers);
+    }
     if (!geminiResponse.ok) {
       let error = `Gemini returned HTTP ${geminiResponse.status}.`;
       if (geminiResponse.status === 401 || geminiResponse.status === 403) {
