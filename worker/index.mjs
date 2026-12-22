@@ -21,10 +21,6 @@ export default {
     const origin = request.headers.get("Origin");
     const headers = corsHeaders(origin, env.ALLOWED_ORIGIN);
 
-    if (origin !== env.ALLOWED_ORIGIN) {
-      return jsonResponse({error: "Origin not allowed"}, 403, headers);
-    }
-
     if (request.method === "OPTIONS") {
       return new Response(null, {status: 204, headers});
     }
@@ -32,6 +28,10 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === "/health" && request.method === "GET") {
       return jsonResponse({ok: Boolean(env.GEMINI_API_KEY)}, env.GEMINI_API_KEY ? 200 : 503, headers);
+    }
+
+    if (origin !== env.ALLOWED_ORIGIN) {
+      return jsonResponse({error: "Origin not allowed"}, 403, headers);
     }
 
     if (url.pathname !== "/api/generate" || request.method !== "POST") {
@@ -78,7 +78,8 @@ export default {
           body: JSON.stringify({
             contents: [{parts: [{text: payload.prompt}]}],
             generationConfig: {maxOutputTokens: 1024, temperature: 0.6}
-          })
+          }),
+          signal: AbortSignal.timeout(20000)
         }
       );
     } catch {

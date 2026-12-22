@@ -31,6 +31,13 @@ test("health reports whether Gemini is configured", async () => {
   assert.deepEqual(await response.json(), {ok: true});
 });
 
+test("health can be checked without an Origin header", async () => {
+  const request = new Request("https://worker.example/health");
+  const response = await worker.fetch(request, env);
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {ok: true});
+});
+
 test("rejects requests from an unapproved origin", async () => {
   const response = await worker.fetch(makeRequest("/api/generate", {
     method: "POST",

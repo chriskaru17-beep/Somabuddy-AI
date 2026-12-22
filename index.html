@@ -269,8 +269,8 @@ async function checkAIStatus(){
   const status=document.getElementById('status');
   if(!API_CONFIGURED){status.innerText="⚙️ GEMINI AI: SETUP REQUIRED";return;}
   try{
-    const healthURL=API_BASE.replace(/\/api\/generate\/?$/,"/health");
-    const response=await fetch(healthURL);
+    const healthURL=API_BASE.replace(/\/api\/generate\/?$/,`/health?check=${Date.now()}`);
+    const response=await fetch(healthURL,{cache:"no-store"});
     if(!response.ok) throw new Error("Gemini service unavailable");
     status.innerText="🌐 GEMINI AI: CONNECTED";
     status.classList.remove("setup");
