@@ -190,7 +190,10 @@ async function callLiveAI(prompt){
     headers: {"Content-Type": "application/json"},
     body: JSON.stringify({prompt})
   });
-  if(!res.ok) throw new Error("Gemini API request failed");
+  if(!res.ok){
+    const error = await res.json().catch(()=>({}));
+    throw new Error(error.error || `Gemini API request failed (HTTP ${res.status})`);
+  }
   const data = await res.json();
   if(typeof data.text !== "string" || !data.text.trim()) throw new Error("Gemini returned no answer");
   return data.text;
@@ -216,7 +219,7 @@ async function ask(){
     addXP(10);
   }catch(e){
     document.querySelector('.think').remove();
-    let fallback = `Great Q! ${q} in ${s}:\n• What: Main idea in one line.\n• Why: KCSE loves this topic.\n• Remember: 1 definition + 1 example + 1 diagram.\n(Offline Mode - Gemini AI is unavailable or not configured)`;
+    let fallback = `Great Q! ${q} in ${s}:\n• What: Main idea in one line.\n• Why: KCSE loves this topic.\n• Remember: 1 definition + 1 example + 1 diagram.\n(Offline Mode - ${e.message})`;
     last = fallback;
     b.innerHTML+=`<div class="msg ai"><b>SomaBuddy (Offline Mode):</b>\n${escapeHTML(fallback)}</div>`;
     addXP(10);

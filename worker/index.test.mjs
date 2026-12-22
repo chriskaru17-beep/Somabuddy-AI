@@ -68,6 +68,20 @@ test("valid prompt is proxied to Gemini and returns generated text", async () =>
   ]);
 });
 
+test("reports Gemini authentication failures without exposing upstream details", async () => {
+  globalThis.fetch = async () => new Response("sensitive upstream response", {status: 403});
+
+  const response = await worker.fetch(makeRequest("/api/generate", {
+    method: "POST",
+    body: {prompt: "Explain photosynthesis"}
+  }), env);
+
+  assert.equal(response.status, 502);
+  assert.deepEqual(await response.json(), {
+    error: "Gemini returned HTTP 403. Check that GEMINI_API_KEY is valid and Gemini API access is enabled."
+  });
+});
+
 test("rejects oversized prompts before calling Gemini", async () => {
   globalThis.fetch = () => {
     throw new Error("Gemini must not be called");

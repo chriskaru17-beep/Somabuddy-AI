@@ -87,7 +87,15 @@ export default {
     }
 
     if (!geminiResponse.ok) {
-      return jsonResponse({error: "Gemini request failed"}, 502, headers);
+      let error = `Gemini returned HTTP ${geminiResponse.status}.`;
+      if (geminiResponse.status === 401 || geminiResponse.status === 403) {
+        error += " Check that GEMINI_API_KEY is valid and Gemini API access is enabled.";
+      } else if (geminiResponse.status === 404) {
+        error += " The configured Gemini model was not found.";
+      } else if (geminiResponse.status === 429) {
+        error += " Check the Gemini API quota and billing limits.";
+      }
+      return jsonResponse({error}, 502, headers);
     }
 
     let result;
