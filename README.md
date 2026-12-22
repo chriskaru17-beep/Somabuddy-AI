@@ -16,6 +16,6 @@ The GitHub Pages site calls Google Gemini through a Cloudflare Worker. The Gemin
 4. Deploy the proxy: `wrangler deploy`.
 5. Cloudflare will show the deployed Worker URL. In `index.html`, set `API_BASE` to that Worker’s `/api/generate` endpoint and push the update to `main`. GitHub Pages will publish the site.
 
-The Worker permits requests only from this site's GitHub Pages origin, caps prompts at 12,000 characters, and applies a coarse per-IP limit of 10 requests per minute. Configure a Gemini API quota/budget in Google Cloud as an additional safeguard. Cloudflare's rate limit is not a billing guarantee; monitor usage and rotate the Gemini key if it is exposed.
+The Worker permits requests only from this site's GitHub Pages origin, caps prompts at 12,000 characters, and applies a coarse per-IP limit of 10 requests per minute. It discovers an available Gemini Flash model for the configured key instead of relying on a retired or inaccessible hard-coded model name. Configure a Gemini API quota/budget in Google Cloud as an additional safeguard. Cloudflare's rate limit is not a billing guarantee; monitor usage and rotate the Gemini key if it is exposed.
 
 To run the Worker tests with Node.js 18 or newer: `node --test worker/index.test.mjs`.

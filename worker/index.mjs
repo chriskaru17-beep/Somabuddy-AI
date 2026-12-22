@@ -1,4 +1,3 @@
-const GEMINI_MODEL = "gemini-2.5-flash";
 const MAX_PROMPT_LENGTH = 12000;
 
 function corsHeaders(origin, allowedOrigin) {
@@ -16,6 +15,36 @@ function jsonResponse(data, status, headers) {
   return new Response(JSON.stringify(data), {status, headers});
 }
 
+async function findFlashModel(apiKey) {
+  const response = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`,
+    {signal: AbortSignal.timeout(10000)}
+  );
+  if (!response.ok) throw new Error(`Gemini model discovery returned HTTP ${response.status}`);
+
+  const {models = []} = await response.json();
+  const flashModels = models.filter(model =>
+    /gemini-\d+(?:\.\d+)*-flash(?:-|$)/i.test(model.name || "") &&
+    model.supportedGenerationMethods?.includes("generateContent")
+  );
+  flashModels.sort((left, right) => {
+    const version = name => (name.match(/gemini-([\d.]+)-flash/i)?.[1] || "")
+      .split(".")
+      .map(Number);
+    const a = version(left.name);
+    const b = version(right.name);
+    for (let index = 0; index < Math.max(a.length, b.length); index++) {
+      const difference = (b[index] || 0) - (a[index] || 0);
+      if (difference) return difference;
+    }
+    return Number(/preview|experimental/i.test(left.name)) -
+      Number(/preview|experimental/i.test(right.name));
+  });
+
+  if (!flashModels.length) throw new Error("No Gemini Flash model supports generateContent for this API key");
+  return flashModels[0].name.replace(/^models\//, "");
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin");
@@ -27,7 +56,15 @@ export default {
 
     const url = new URL(request.url);
     if (url.pathname === "/health" && request.method === "GET") {
-      return jsonResponse({ok: Boolean(env.GEMINI_API_KEY)}, env.GEMINI_API_KEY ? 200 : 503, headers);
+      if (!env.GEMINI_API_KEY) {
+        return jsonResponse({ok: false, error: "GEMINI_API_KEY is not configured"}, 503, headers);
+      }
+      try {
+        const model = await findFlashModel(env.GEMINI_API_KEY);
+        return jsonResponse({ok: true, model}, 200, headers);
+      } catch (error) {
+        return jsonResponse({ok: false, error: error.message}, 503, headers);
+      }
     }
 
     if (origin !== env.ALLOWED_ORIGIN) {
@@ -68,10 +105,17 @@ export default {
       return jsonResponse({error: "Too many requests. Please try again shortly."}, 429, headers);
     }
 
+    let model;
+    try {
+      model = await findFlashModel(env.GEMINI_API_KEY);
+    } catch (error) {
+      return jsonResponse({error: error.message}, 502, headers);
+    }
+
     let geminiResponse;
     try {
       geminiResponse = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`,
+        `https://generativelanguage.googleapis.com/v1beta/${model.startsWith("models/") ? model : `models/${model}`}:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`,
         {
           method: "POST",
           headers: {"Content-Type": "application/json"},
@@ -91,7 +135,7 @@ export default {
       if (geminiResponse.status === 401 || geminiResponse.status === 403) {
         error += " Check that GEMINI_API_KEY is valid and Gemini API access is enabled.";
       } else if (geminiResponse.status === 404) {
-        error += " The configured Gemini model was not found.";
+        error += ` The available model ${model} was not found; retry or check API access.`;
       } else if (geminiResponse.status === 429) {
         error += " Check the Gemini API quota and billing limits.";
       }

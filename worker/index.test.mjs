@@ -25,17 +25,33 @@ function makeRequest(path, {method = "GET", origin = env.ALLOWED_ORIGIN, body, i
 }
 
 test("health reports whether Gemini is configured", async () => {
+  globalThis.fetch = async () => Response.json({models: [
+    {name: "models/gemini-2.5-flash", supportedGenerationMethods: ["generateContent"]}
+  ]});
   const response = await worker.fetch(makeRequest("/health"), env);
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("Access-Control-Allow-Origin"), env.ALLOWED_ORIGIN);
-  assert.deepEqual(await response.json(), {ok: true});
+  assert.deepEqual(await response.json(), {ok: true, model: "gemini-2.5-flash"});
 });
 
 test("health can be checked without an Origin header", async () => {
+  globalThis.fetch = async () => Response.json({models: [
+    {name: "models/gemini-2.5-flash", supportedGenerationMethods: ["generateContent"]}
+  ]});
   const request = new Request("https://worker.example/health");
   const response = await worker.fetch(request, env);
   assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), {ok: true});
+  assert.deepEqual(await response.json(), {ok: true, model: "gemini-2.5-flash"});
+});
+
+test("health fails if Gemini rejects model discovery", async () => {
+  globalThis.fetch = async () => new Response(null, {status: 403});
+  const response = await worker.fetch(makeRequest("/health"), env);
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), {
+    ok: false,
+    error: "Gemini model discovery returned HTTP 403"
+  });
 });
 
 test("rejects requests from an unapproved origin", async () => {
@@ -48,9 +64,16 @@ test("rejects requests from an unapproved origin", async () => {
 });
 
 test("valid prompt is proxied to Gemini and returns generated text", async () => {
-  let outboundRequest;
+  const outboundRequests = [];
   globalThis.fetch = async (url, options) => {
-    outboundRequest = {url: String(url), options};
+    outboundRequests.push({url: String(url), options});
+    if (String(url).includes("/v1beta/models?")) {
+      return Response.json({models: [
+        {name: "models/gemini-2.0-flash", supportedGenerationMethods: ["generateContent"]},
+        {name: "models/gemini-2.5-flash", supportedGenerationMethods: ["generateContent"]},
+        {name: "models/gemini-3-flash-preview", supportedGenerationMethods: ["generateContent"]}
+      ]});
+    }
     return Response.json({candidates: [{content: {parts: [{text: "Hello from Gemini"}]}}]});
   };
 
@@ -61,15 +84,19 @@ test("valid prompt is proxied to Gemini and returns generated text", async () =>
 
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), {text: "Hello from Gemini"});
-  assert.match(outboundRequest.url, /models\/gemini-2\.5-flash:generateContent/);
-  assert.match(outboundRequest.url, /key=test-key/);
-  assert.deepEqual(JSON.parse(outboundRequest.options.body).contents, [
+  assert.equal(outboundRequests.length, 2);
+  assert.match(outboundRequests[0].url, /\/v1beta\/models\?key=test-key/);
+  assert.match(outboundRequests[1].url, /models\/gemini-3-flash-preview:generateContent/);
+  assert.match(outboundRequests[1].url, /key=test-key/);
+  assert.deepEqual(JSON.parse(outboundRequests[1].options.body).contents, [
     {parts: [{text: "Explain photosynthesis"}]}
   ]);
 });
 
 test("reports Gemini authentication failures without exposing upstream details", async () => {
-  globalThis.fetch = async () => new Response("sensitive upstream response", {status: 403});
+  globalThis.fetch = async url => String(url).includes("/v1beta/models?")
+    ? Response.json({models: [{name: "models/gemini-2.5-flash", supportedGenerationMethods: ["generateContent"]}]})
+    : new Response("sensitive upstream response", {status: 403});
 
   const response = await worker.fetch(makeRequest("/api/generate", {
     method: "POST",
@@ -79,6 +106,22 @@ test("reports Gemini authentication failures without exposing upstream details",
   assert.equal(response.status, 502);
   assert.deepEqual(await response.json(), {
     error: "Gemini returned HTTP 403. Check that GEMINI_API_KEY is valid and Gemini API access is enabled."
+  });
+});
+
+test("reports when the API key has no available Gemini Flash model", async () => {
+  globalThis.fetch = async () => Response.json({models: [
+    {name: "models/gemini-2.5-pro", supportedGenerationMethods: ["generateContent"]}
+  ]});
+
+  const response = await worker.fetch(makeRequest("/api/generate", {
+    method: "POST",
+    body: {prompt: "Explain photosynthesis"}
+  }), env);
+
+  assert.equal(response.status, 502);
+  assert.deepEqual(await response.json(), {
+    error: "No Gemini Flash model supports generateContent for this API key"
   });
 });
 
