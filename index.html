@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#7C3AED">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SomaBuddy AI - Free KCSE AI Tutor in Kenya | Sheng, Kiswahili & English</title>
+<meta name="description" content="SomaBuddy AI - Built by Christian Lee. Free AI tutor for KCSE students in Kenya. Ask any KCSE question, get answers, quizzes, flashcards, marking & 7-day study plans in English, Sheng & Kiswahili.">
+<meta name="author" content="Christian Lee">
+<link rel="canonical" href="https://chriskaru17-beep.github.io/Somabuddy-AI/">
+<meta property="og:title" content="SomaBuddy AI - Your KCSE Study Buddy That Never Sleeps">
+<meta property="og:description" content="Free AI tutor for KCSE students in Kenya. Chat, Quiz, Flashcards, Marking & Study Plan.">
+<meta property="og:url" content="https://chriskaru17-beep.github.io/Somabuddy-AI/">
+<style>
+*{box-sizing:border-box;font-family:'Segoe UI',system-ui}
+body{margin:0;background:#0a0a18;color:#fff;padding-bottom:30px}
+header{background:linear-gradient(90deg,#7c3aed,#06b6d4,#db2777);padding:20px 14px;text-align:center;position:sticky;top:0;z-index:10}
+header h1{margin:0;font-size:27px}header p{margin:6px;font-size:13px}
+.badge{background:#f59e0b;color:#000;padding:5px 12px;border-radius:20px;font-size:12px;font-weight:800;display:inline-block;margin-top:6px}
+.live{background:#16a34a;color:#fff;padding:3px 8px;border-radius:20px;font-size:11px;font-weight:800}
+.live.setup{background:#f59e0b;color:#000}
+.tabs{display:flex;gap:8px;padding:12px;overflow-x:auto}
+.tab{background:#1e1e32;border:1px solid #333;padding:10px 14px;border-radius:20px;white-space:nowrap;cursor:pointer}
+.tab.active{background:#7c3aed}
+.card{background:#16162a;margin:12px;padding:16px;border-radius:18px;border:1px solid #2a2a45}
+input,select,textarea{width:100%;padding:12px;border-radius:12px;border:1px solid #333;background:#0a0a18;color:#fff;margin:6px 0;font-size:15px}
+button{background:linear-gradient(90deg,#7c3aed,#06b6d4);border:0;color:#fff;padding:13px;border-radius:12px;font-weight:800;width:100%;margin-top:8px;cursor:pointer}
+.msg{padding:12px;border-radius:12px;margin:8px 0;line-height:1.6;white-space:pre-wrap}
+.user{background:#7c3aed;margin-left:12%}.ai{background:#1e1e32;border:1px solid #333}
+.think{font-style:italic;opacity:.7}
+.quiz-opt{width:100%;text-align:left;background:#262640;border:1px solid #444;padding:12px;border-radius:12px;margin:6px 0;color:#fff}
+.flash{height:180px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:21px;font-weight:700;background:linear-gradient(135deg,#7c3aed,#db2777);border-radius:16px;padding:16px;cursor:pointer}
+.small{font-size:12px;opacity:.7}
+.footer{text-align:center;padding:20px;margin:12px;background:#16162a;border-radius:18px;line-height:1.7}
+.footer b{color:#f59e0b}
+.support-number{display:flex;justify-content:space-between;gap:12px;background:#0a0a18;border:1px solid #333;border-radius:12px;padding:14px;margin:16px 0}
+.support-number button,.amount-choice{width:auto;padding:9px 13px}
+.support-amounts{display:flex;gap:8px;flex-wrap:wrap}
+.amount-choice{background:#262640;border:1px solid #444}
+.amount-choice.selected{background:#7c3aed}
+.support-warning{padding:12px;border:1px solid #7c5c22;background:#332713;border-radius:12px}
+</style>
+</head>
+<body>
+<header>
+<h1>🤖 SomaBuddy AI</h1>
+<p>Your KCSE Buddy That Never Sleeps • Explains • Quizzes • Marks • Motivates</p>
+<span class="badge">⭐ <span id="xp">0</span> XP • 🔥 1 Day Streak • 🏆 Level 1</span><br>
+<span class="live" id="status">🌐 LIVE AI: CONNECTED</span>
+<p class="small">Built & Innovated by Christian Lee #Chriskaru<br>Powered by Live AI • For Kenyan Students • Works on Any Phone • No Login Needed</p>
+</header>
+
+<div class="tabs">
+<div class="tab active" onclick="show('chat',this)">💬 Chat AI</div>
+<div class="tab" onclick="show('quiz',this)">📝 AI Quiz</div>
+<div class="tab" onclick="show('flash',this)">🃏 Flashcards</div>
+<div class="tab" onclick="show('mark',this)">✍️ AI Marker</div>
+<div class="tab" onclick="show('plan',this)">📅 AI Plan</div>
+<div class="tab" onclick="show('support',this)">💚 Support</div>
+<div class="tab" onclick="show('about',this)">ℹ️ About</div>
+</div>
+
+<div id="chat" class="card">
+<h3>💬 Ask SomaBuddy - Live AI</h3>
+<select id="subject"><option>Biology</option><option>Chemistry</option><option>Physics</option><option>Maths</option><option>English</option><option>Kiswahili</option><option>History</option><option>Geography</option><option>CRE</option><option>Business Studies</option><option>Computer Studies</option></select>
+<select id="lang"><option>Simple English</option><option>Sheng / Casual Kenyan</option><option>KCSE Exam Style with marking scheme</option><option>Swahili</option></select>
+<div id="messages"><div class="msg ai"><b>SomaBuddy:</b> Sasa! 👋 Ask me anything — e.g. "Explain photosynthesis for KCSE"</div></div>
+<input id="q" placeholder="Ask anything... e.g. Explain photosynthesis" onkeydown="if(event.key==='Enter')ask()">
+<button onclick="ask()">Ask Buddy ✨ +10 XP</button>
+<button onclick="speakLast()" style="background:#222">🔊 Hear Answer</button>
+<button onclick="mic()" style="background:#db2777">🎤 Speak Your Question</button>
+<button onclick="quick('Explain photosynthesis for KCSE')" style="background:#1e1e32">Try: Photosynthesis</button>
+<button onclick="quick('Explain osmosis for KCSE')" style="background:#1e1e32">Try: Osmosis</button>
+<p class="small">Powered by Live AI. Built & Innovated by Christian Lee #Chriskaru</p>
+</div>
+
+<div id="quiz" class="card" style="display:none">
+<h3>📝 AI Quiz Generator</h3>
+<select id="quizTopic"><option>Photosynthesis</option><option>Chemical Bonding</option><option>Quadratic Equations</option><option>Verb Tenses</option><option>Kenya History</option><option>Osmosis</option></select>
+<button onclick="genQuizAI()">Generate With Live AI ⚡</button>
+<button onclick="genQuiz()" style="background:#222">Generate Offline (Instant)</button>
+<div id="quizBox"></div>
+</div>
+
+<div id="flash" class="card" style="display:none">
+<h3>🃏 Smart Flashcards</h3>
+<div class="flash" id="flashCard" onclick="flip()">Tap to flip: What is Photosynthesis?</div>
+<button onclick="nextFlash()">Next Card ➡️ +10 XP</button>
+<button onclick="genFlashAI()" style="background:#222">✨ Generate Flashcards with Live AI</button>
+<div id="flashAI"></div>
+</div>
+
+<div id="mark" class="card" style="display:none">
+<h3>✍️ AI Past Paper Marker</h3>
+<select id="markSubject"><option>Biology</option><option>Chemistry</option><option>English</option><option>History</option></select>
+<textarea id="ans" rows="5" placeholder="Paste your answer here..."></textarea>
+<button onclick="markAnsAI()">Mark With Live AI 🎯 +25 XP</button>
+<div id="markOut"></div>
+</div>
+
+<div id="plan" class="card" style="display:none">
+<h3>📅 AI Smart Study Plan</h3>
+<input id="grade" placeholder="Current grade? e.g. C+">
+<input id="target" placeholder="Target? e.g. A-">
+<input id="hours" placeholder="Hours per day? e.g. 3">
+<input id="weak" placeholder="Weakest subject? e.g. Chemistry">
+<button onclick="makePlanAI()">Create My Plan With Live AI 🚀</button>
+<div id="planOut"></div>
+</div>
+
+<div id="support" class="card" style="display:none">
+<h3>💚 Support SomaBuddy</h3>
+<p>If SomaBuddy helps you, you can support with a voluntary M-Pesa contribution. No payment required to use it.</p>
+<div class="support-amounts">
+<button class="amount-choice selected" data-amount="50">KES 50</button>
+<button class="amount-choice" data-amount="100">KES 100</button>
+<button class="amount-choice" data-amount="250">KES 250</button>
+<button class="amount-choice" data-amount="500">KES 500</button>
+</div>
+<input id="supportAmount" type="number" value="50">
+<div class="support-number"><div><span class="small">M-Pesa Send Money</span><br><strong id="supportPhone">0741958984</strong></div><button onclick="copySupportNumber()">Copy number</button></div>
+<ol><li>Open M-Pesa > Send Money</li><li>Enter 0741958984 and KES <b id="chosenAmount">50</b></li><li>Check name + amount before PIN</li></ol>
+<p class="support-warning"><b>Important:</b> Manual payment to a personal line. SomaBuddy cannot verify or refund payments. Never share your PIN.</p>
+<button onclick="acknowledgeSupport()">I’ve sent support</button>
+<p id="supportStatus"></p>
+</div>
+
+<div id="about" class="card" style="display:none">
+<h3>ℹ️ About</h3>
+<p><b>SomaBuddy AI</b> — For KCSE students in Kenya who study alone.</p>
+<p>Frontend: HTML/CSS/JavaScript<br>Live AI: Pollinations Live AI, no key needed<br>Voice: Web Speech API<br>Hosting: GitHub Pages<br>Offline fallback included</p>
+<p><b>Creator:</b> Christian Lee #Chriskaru 🇰🇪</p>
+</div>
+
+<div class="footer"><b>Built & Innovated by Christian Lee</b><br>#Chriskaru • SomaBuddy AI<br>Made for KCSE Students 🇰🇪 • Live AI + Offline Mode<br>© 2026 Christian Lee</div>
+
+<script>
+// ===== LIVE AI VIA POLLINATIONS - NO KEY NEEDED =====
+async function callLiveAI(prompt){
+  const res = await fetch("https://text.pollinations.ai/openai", {
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({
+      model:"openai",
+      messages:[
+        {role:"system",content:"You are SomaBuddy AI, a friendly KCSE tutor for Kenyan students built by Christian Lee. Be clear, encouraging and exam-ready."},
+        {role:"user",content:prompt}
+      ]
+    })
+  });
+  if(!res.ok) throw new Error("Live AI unavailable");
+  const data = await res.json();
+  const text = data.choices?.[0]?.message?.content || data.text || "";
+  if(!text.trim()) throw new Error("Live AI returned no answer");
+  return text.trim();
+}
+function escapeHTML(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+let xp=Number(localStorage.getItem('xp')||0);
+document.getElementById('xp').innerText=xp;
+let cards=[["What is Photosynthesis?","Plants make food using sunlight, water & CO2"],["What is Osmosis?","Water moves from high to low concentration through a semi-permeable membrane"],["What is a Verb?","A doing word: run, eat, study"],["Photosynthesis Equation?","6CO2 + 6H2O → C6H12O6 + 6O2"],["Kenya Independence?","12 Dec 1963"]],ci=0,flipped=false,last="";
+let quizzes={"Photosynthesis":[{q:"Which organelle does photosynthesis?",o:["Mitochondria","Chloroplast","Nucleus","Ribosome"],a:1},{q:"What gas is released?",o:["CO2","Nitrogen","Oxygen","Hydrogen"],a:2}],"Osmosis":[{q:"Osmosis is movement of?",o:["Salt","Water","Air","Food"],a:1}]};
+function show(id,el){document.querySelectorAll('.card').forEach(c=>c.style.display='none');document.getElementById(id).style.display='block';document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));el.classList.add('active')}
+function addXP(n){xp+=n;localStorage.setItem('xp',xp);document.getElementById('xp').innerText=xp}
+function quick(t){document.getElementById('q').value=t;ask()}
+async function ask(){
+  let q=document.getElementById('q').value.trim();if(!q)return;
+  let s=document.getElementById('subject').value,l=document.getElementById('lang').value,b=document.getElementById('messages');
+  b.innerHTML+=`<div class="msg user">${escapeHTML(q)}</div><div class="msg ai think">🤔 SomaBuddy is thinking with Live AI...</div>`;
+  document.getElementById('q').value='';
+  try{
+    let real=await callLiveAI(`Subject: ${s}. Style: ${l}. Question: ${q}. Answer: 1) Simple definition 2) 3 clear points 3) Kenyan example 4) KCSE exam tip. Max 200 words.`);
+    document.querySelector('.think').remove();last=real;
+    b.innerHTML+=`<div class="msg ai"><b>SomaBuddy (Live AI 🌐):</b>\n${escapeHTML(real)}\n\n✅ Answered by Live AI</div>`;addXP(10);
+  }catch(e){
+    document.querySelector('.think')?.remove();
+    last="Offline tip: Learn the definition, 1 example, and 1 diagram for this topic.";
+    b.innerHTML+=`<div class="msg ai"><b>SomaBuddy (Offline Mode):</b>\n${escapeHTML(last)}</div>`;
+  }
+  b.scrollIntoView({behavior:"smooth",block:"end"});
+}
+function speakLast(){if(last)speechSynthesis.speak(new SpeechSynthesisUtterance(last))}
+function mic(){try{let R=new(window.SpeechRecognition||window.webkitSpeechRecognition)();R.onresult=e=>{document.getElementById('q').value=e.results[0][0].transcript;ask()};R.start()}catch(e){alert("Voice not supported. Try Chrome.")}}
+function genQuiz(){let t=document.getElementById('quizTopic').value,qs=quizzes[t]||quizzes.Photosynthesis,h=`<h4>${t} (Offline)</h4>`;qs.forEach((it,i)=>{h+=`<p><b>Q${i+1}. ${it.q}</b></p>`;it.o.forEach((o,j)=>h+=`<button class="quiz-opt" onclick="check(this,${j===it.a})">${o}</button>`)});document.getElementById('quizBox').innerHTML=h}
+async function genQuizAI(){let t=document.getElementById('quizTopic').value;document.getElementById('quizBox').innerHTML='<p class="think">🤔 Live AI creating quiz...</p>';try{let r=await callLiveAI(`Create 3 KCSE MCQs about ${t}. Format Q, A-D, Answer.`);document.getElementById('quizBox').innerHTML=`<div class="msg ai"><b>Live AI Quiz:</b>\n${escapeHTML(r)}</div>`;addXP(20)}catch(e){genQuiz()}}
+function check(el,c){el.style.background=c?'#16a34a':'#dc2626';if(c)addXP(20)}
+function flip(){flipped=!flipped;document.getElementById('flashCard').innerText=flipped?cards[ci][1]:'Tap: '+cards[ci][0]}
+function nextFlash(){ci=(ci+1)%cards.length;flipped=false;document.getElementById('flashCard').innerText='Tap: '+cards[ci][0];addXP(10)}
+async function genFlashAI(){document.getElementById('flashAI').innerHTML='<p class="think">🤔 Live AI making flashcards...</p>';try{let r=await callLiveAI('Give 5 KCSE Biology flashcards. Q: A: format.');document.getElementById('flashAI').innerHTML=`<div class="msg ai">${escapeHTML(r)}</div>`}catch(e){document.getElementById('flashAI').innerHTML='Live AI unavailable, try again.'}}
+async function markAnsAI(){let a=document.getElementById('ans').value;if(a.length<10)return alert('Write at least 2 sentences');document.getElementById('markOut').innerHTML='<p class="think">🤔 Live AI marking...</p>';try{let r=await callLiveAI(`Mark this KCSE ${document.getElementById('markSubject').value} answer /10. Score, 2 strengths, 2 improvements, model answer: ${a}`);document.getElementById('markOut').innerHTML=`<div class="msg ai">${escapeHTML(r)}</div>`;addXP(25)}catch(e){document.getElementById('markOut').innerHTML='Live AI unavailable, try again.'}}
+async function makePlanAI(){document.getElementById('planOut').innerHTML='<p class="think">🤔 Live AI building plan...</p>';try{let r=await callLiveAI(`7-day KCSE plan. Grade ${grade.value} to ${target.value}, ${hours.value||3} hrs/day, weakest ${weak.value}`);document.getElementById('planOut').innerHTML=`<div class="msg ai">${escapeHTML(r)}</div>`;addXP(15)}catch(e){document.getElementById('planOut').innerHTML='Live AI unavailable, try again.'}}
+document.querySelectorAll('.amount-choice').forEach(b=>b.onclick=()=>{supportAmount.value=b.dataset.amount;chosenAmount.innerText=b.dataset.amount;document.querySelectorAll('.amount-choice').forEach(x=>x.classList.toggle('selected',x===b))});
+supportAmount.oninput=e=>chosenAmount.innerText=e.target.value;
+async function copySupportNumber(){try{await navigator.clipboard.writeText(supportPhone.innerText);supportStatus.innerText='Number copied.'}catch(e){supportStatus.innerText='Enter number manually.'}}
+function acknowledgeSupport(){supportStatus.innerText='Thanks for supporting SomaBuddy!'}
+</script>
+</body>
+</html>
