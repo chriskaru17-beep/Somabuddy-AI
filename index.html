@@ -194,5 +194,72 @@ supportAmount.oninput=e=>chosenAmount.innerText=e.target.value;
 async function copySupportNumber(){try{await navigator.clipboard.writeText(supportPhone.innerText);supportStatus.innerText='Number copied.'}catch(e){supportStatus.innerText='Enter number manually.'}}
 function acknowledgeSupport(){supportStatus.innerText='Thanks for supporting SomaBuddy!'}
 </script>
+  <!-- SOMABUDDY ECO MODE - EARTH PRIZE -->
+<button onclick="openEco()" style="position:fixed;bottom:90px;right:16px;z-index:9999;background:#16a34a;color:white;border:none;padding:14px 18px;border-radius:999px;font-weight:bold;box-shadow:0 4px 15px rgba(0,0,0,.3)">🌍 Eco Mode</button>
+
+<div id="ecoBox" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:10000;overflow:auto;padding:16px">
+  <div style="background:white;max-width:650px;margin:30px auto;border-radius:20px;padding:22px;font-family:Arial">
+    <button onclick="document.getElementById('ecoBox').style.display='none'" style="float:right;font-size:22px;border:none;background:none">✕</button>
+    <h2>🌍 SomaBuddy Eco Mode</h2>
+    <p><b>Learn KCSE. Protect Kenya.</b></p>
+    <p>SomaBuddy replaces printed revision booklets and past papers with your phone, reducing paper waste and cost. Eco Mode teaches climate and environment topics from KCSE Biology, Geography and Agriculture in English, Sheng and Kiswahili.</p>
+
+    <h3>Tap a topic, AI will teach you:</h3>
+    <div id="ecoTopics"></div>
+
+    <h3>⚡ Eco Quiz</h3>
+    <p id="ecoQ"></p>
+    <div id="ecoOpts"></div>
+    <p id="ecoResult" style="font-weight:bold"></p>
+    <button onclick="nextEcoQ()" style="background:#16a34a;color:white;border:none;padding:10px 16px;border-radius:10px">Next Question</button>
+
+    <h3>♻️ My Eco Impact</h3>
+    <p id="ecoImpact">You saved paper by revising on your phone today instead of printing notes. 🌱</p>
+  </div>
+</div>
+
+<script>
+const ecoTopics=[
+"Climate change in Kenya - KCSE Geography, explain in Sheng",
+"Ecosystems and food chains - KCSE Biology",
+"Deforestation in Mau Forest and its effects",
+"Soil erosion and conservation - KCSE Agriculture",
+"Waste management and recycling in Nairobi",
+"Renewable energy: solar, wind and geothermal in Kenya",
+"Water pollution and conservation",
+"Greenhouse effect and global warming"
+];
+document.getElementById('ecoTopics').innerHTML=ecoTopics.map(t=>
+`<button onclick="askEco('${t}')" style="display:block;width:100%;text-align:left;margin:8px 0;padding:12px;border-radius:12px;border:1px solid #bbf7d0;background:#f0fdf4">${t}</button>`).join('');
+
+function openEco(){document.getElementById('ecoBox').style.display='block';nextEcoQ();}
+function askEco(topic){
+  document.getElementById('ecoBox').style.display='none';
+  const input=document.querySelector('input[type="text"],textarea');
+  if(input){input.value="Teach me: "+topic+". Use simple examples from Kenya and give me 2 KCSE exam tips.";input.focus();window.scrollTo(0,document.body.scrollHeight);}
+  else alert("Ask SomaBuddy: "+topic);
+}
+
+const ecoQuiz=[
+{q:"Which gas mainly causes global warming?",o:["Oxygen","Carbon dioxide","Nitrogen"],a:1},
+{q:"Planting trees helps mainly by?",o:["Absorbing CO2","Making rain stop","Removing soil"],a:0},
+{q:"Best way to reduce plastic waste in Nairobi?",o:["Burn it","Reuse and recycle","Throw in river"],a:1},
+{q:"Geothermal energy in Kenya comes from?",o:["Hot rocks underground","Ocean waves","Coal"],a:0},
+{q:"Deforestation leads to?",o:["More rainfall always","Soil erosion","Cleaner air"],a:1}
+];
+let ecoI=0,ecoScore=0;
+function nextEcoQ(){
+  const item=ecoQuiz[ecoI%ecoQuiz.length];ecoI++;
+  document.getElementById('ecoQ').innerText=item.q;
+  document.getElementById('ecoResult').innerText="Score: "+ecoScore;
+  document.getElementById('ecoOpts').innerHTML=item.o.map((o,i)=>
+  `<button onclick="checkEco(${i},${item.a})" style="display:block;width:100%;margin:6px 0;padding:11px;border-radius:10px;border:1px solid #ddd;background:white">${o}</button>`).join('');
+}
+function checkEco(i,a){
+  if(i===a){ecoScore+=10;document.getElementById('ecoResult').innerText="✅ Correct! +10 XP. Score: "+ecoScore;}
+  else document.getElementById('ecoResult').innerText="❌ Try again. Think about protecting mazingira.";
+}
+</script>
+<!-- END ECO MODE -->
 </body>
 </html>
